@@ -49,13 +49,6 @@ function sprite(id) {
   }));
   return `<svg viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges">${pixels}</svg>`;
 }
-function updateClock() {
-  select('#clock').textContent = new Intl.DateTimeFormat('en-GB', {
-    timeZone:'Asia/Tokyo', hour:'2-digit', minute:'2-digit'
-  }).format(new Date()) + ' JST';
-}
-updateClock();
-setInterval(updateClock, 30000);
 
 function setLanguage(locale) {
   document.documentElement.lang=locale;

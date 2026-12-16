@@ -44,7 +44,6 @@ nav { gap:clamp(20px,3vw,46px) }
 .location,.eyebrow { text-transform:uppercase; font:700 12px/1.5 var(--mono); letter-spacing:.07em; color:var(--light) }
 .location { gap:10px }
 .location i { display:block; background:var(--orange); width:9px; height:9px; box-shadow:0 0 14px #ff612898 }
-time { color:var(--dim); padding-left:12px; border-left:2px solid var(--edge) }
 h1,h2,h3,p { margin:0 }
 h1 { width:92%; max-width:448px; margin:24px 0 }
 h1 svg { width:100%; display:block }
