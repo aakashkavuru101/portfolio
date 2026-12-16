@@ -1,19 +1,19 @@
 'use strict';
 const t = (english, japanese) => document.documentElement.lang === 'ja' ? japanese : english;
-const ink = '#102453';
-const blue = '#1c3dd3';
+const ink = '#101336';
+const blue = '#2946e5';
 const orange = '#ff5129';
-const paper = '#faf8f0';
+const paper = '#fff4da';
 const ice = '#cedbff';
 
 function text(x, y, value, size = 15, color = ink, anchor = 'middle') {
   return `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}">${value}</text>`;
 }
-function box(x, y, width, height, fill, radius = 4) {
-  return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${fill}"/>`;
+function box(x, y, width, height, fill) {
+  return `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${fill}"/>`;
 }
 function dot(x, y, r, fill) {
-  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+  return `<path fill="${fill}" transform="translate(${x} ${y}) scale(${r/4})" d="M-2-4h4v1h1v1h1v4H3v1H2v1h-4V3h-1V2h-1v-4h1v-1h1z"/>`;
 }
 function svg(background, contents) {
   return `<svg viewBox="0 0 420 226" aria-hidden="true" style="background:${background}">${contents}</svg>`;
@@ -52,7 +52,7 @@ function makePlot(offset) {
       const radius = 10 + 2 * Math.sin(seed * 4);
       const shades = conifer ? ['#163578','#123167','#254da7'] : ['#7191d8','#a0b8ef','#5877c6'];
       canopy += dot(x, y, radius, shades[seed % 3]) + dot(x - 2, y - 3, radius * .66, '#ffffff20');
-      mask += conifer ? `<path fill="${orange}" d="M${x} ${y-5}l5 10h-10z"/>` : dot(x, y, 3.4, ice);
+      mask += conifer ? `<path fill="${orange}" d="M${x-1} ${y-5}h2v3h2v3h2v4h-10v-4h2v-3h2z"/>` : dot(x, y, 3.4, ice);
     }
   }
   return {canopy, mask, cedar, count};
@@ -88,64 +88,79 @@ const cedar = {
   }
 };
 
-function rankJobs({weight, skill}) {
-  const rows = [
-    ['Tokyo', t('LLM evaluation','LLM評価'), 98, 66, 30],
-    ['Nagoya', t('AI engineer','AIエンジニア'), 72, 84, 100],
-    ['Osaka', t('ML platform','ML基盤'), 62, 98, 61]
-  ];
-  return rows.map(([city, role, evals, systems, distance]) => ({
-    city, role, score: Math.round(((skill ? systems : evals) * (100 - weight) + distance * weight) / 100)
-  })).sort((a,b)=> b.score - a.score);
+// Match role keywords to the owner's real public projects, as a small ranking example.
+const roles = [
+  ['Job search', '求人検索', ['japan', 'jobs', 'ranking', 'gui']],
+  ['Coding agents', '開発支援', ['harness', 'spec', 'review', 'tdd', 'coding']],
+  ['Browser AI', 'ブラウザAI', ['browser', 'local', 'mcp', 'secure']]
+];
+function rankProjects({role}) {
+  return Object.entries(window.publicProjects).map(([name,repo])=>{
+    const source=[name,repo.description,...Object.keys(repo.languages||{}),...(repo.paths||[])].join(' ').toLowerCase();
+    const hits=roles[role][2].filter(term=>source.includes(term));
+    return {name,hits};
+  }).sort((a,b)=>b.hits.length-a.hits.length);
 }
 const resume = {
-  name: 'resume-agent', group: 'agents', public: true,
-  summary: ['A local job search agent that ranks roles in Japan.', '日本の求人を検索し、手元の端末で優先順位を付けます。'],
-  note: ['Choose your specialty and weight the commute. This example combines skill fit and proximity to Nagoya into one score out of 100. The jobs and weights are fictional.', '専門分野と通勤の優先度を選びます。架空の求人について、スキルと名古屋への近さを100点満点で合算します。'],
-  initial: {weight: 24, skill: 0},
+  name:'resume-agent', public:true,
+  summary:['A local desktop agent for finding and ranking jobs in Japan.', '日本の求人を検索・評価するローカルアプリです。'],
+  note:['Pick a role. This demo reverses the search and ranks my public projects by keywords in their descriptions, languages and file paths.', '職種を選ぶと、求人検索の仕組みを応用して、公開リポジトリの説明、言語、ファイル名から関連作品を探します。'],
+  initial:{role:0},
   render(s) {
-    return svg(ice, rankJobs(s).map(({city, role, score},i)=>{
-      const y = 17 + i*66;
-      const fg = i ? ink : paper;
-      return box(17,y,386,60,i ? paper : blue,9) +
-        text(43,y+36,'0'+(i+1),14,fg) + text(72,y+26,role,17,fg,'start') +
-        text(72,y+45,city,12,fg,'start') + box(235,y+27,96,7,i ? ice : '#627ff6') +
-        box(235,y+27,score*.96,7,i ? blue : '#ff9378') + text(383,y+39,score,25,fg,'end');
+    return svg(ink, rankProjects(s).map(({name,hits},i)=>{
+      const y=14+i*51;
+      return box(14,y,392,45,i?'#222953':blue)+
+        text(38,y+28,'0'+(i+1),13,i?ice:'#ffde7d')+
+        text(63,y+29,name,17,paper,'start')+
+        roles[s.role][2].map((term,k)=>box(258+k*22,y+14,16,17,hits.includes(term)?'#ffca58':'#444f86')).join('')+
+        text(387,y+29,hits.length,17,paper,'end');
     }).join(''));
   },
-  controls: s => slider('weight',s.weight,0,100,1,t('Skill fit','スキル優先'), t('Near Nagoya','名古屋周辺')),
-  extra: s => choices('skill',[t('LLM evaluation','LLM評価'),t('ML systems','ML基盤')],s.skill),
-  result: s => t(`Ranking by ${100-s.weight}% skills and ${s.weight}% location.`,`スキル ${100-s.weight}%・勤務地 ${s.weight}% で評価`)
+  controls:s=>choices('role',roles.map(([en,ja])=>t(en,ja)),s.role),
+  result(s) {
+    const winner=rankProjects(s)[0];
+    return winner.hits.length ? t('Top match · ','最上位・')+winner.name+' / '+winner.hits.join(' · ') : t('No keyword matches.','一致なし');
+  }
 };
 
-function searchTests({patch}) {
-  const visible = query => patch ? query.trim().length > 0 : query.length > 0;
-  return [['"Nagoya"',true],['""',false],['"   "',false]].map(([literal,expected]) =>
-    ({literal, passed: visible(JSON.parse(literal)) === expected}));
-}
 const katsuo = {
-  name:'Katsuo', group:'agents', public:true,
-  summary:['Takes a coding agent from a spec to an independently reviewed pull request.', '仕様からテスト駆動開発、独立レビューを経てプルリクエストへ。'],
-  note:['The spec says a blank query must hide search results. Run both implementations against three inputs. Once they pass, check the diff before approving it in this demo.', '空白の検索では結果を表示しない仕様です。3件の入力で両方の実装を試し、合格後に差分を確認してください。'],
-  initial:{patch:0, approved:0},
+  name:'Katsuo', public:true,
+  summary:['One command takes a coding agent through a spec, tests, independent review and a pull request.', '1つのコマンドで仕様、テスト、独立レビュー、プルリクエストまで進めます。'],
+  note:['Toggle two example merge rules. Check for test changes and a linked PR. Test execution is a separate check.', '最新コミットに2つのチェック条件を適用できます。テストファイルの変更の有無とテストの成否は別です。'],
+  initial:{flags:3},
   render(s) {
-    const tests=searchTests(s);
-    const passed=tests.filter(test=>test.passed).length;
-    return svg(ink, dot(26,24,5,orange)+dot(43,24,5,ice)+dot(60,24,5,blue)+
-      text(396,29,'search.test.ts',14,ice,'end')+
-      box(18,46,384,43,'#203867')+
-      text(32,73,s.patch?'return query.trim().length > 0':'return query.length > 0',17,paper,'start')+
-      tests.map(({literal,passed},i)=>text(32,120+i*35,literal==='"   "'?'“␣␣␣”':literal,17,ice,'start')+
-        text(175,120+i*35,passed?'✓ PASS':'× FAIL',15,passed?paper:'#ff9275','end')).join('')+
-      text(315,164,passed+'/3',62,passed===3?paper:'#ff9275')+
-      text(315,192,s.approved?'PR ✓':t('tests passed','テスト合格'),14,ice));
+    const data=window.publicProjects.Katsuo;
+    const tests=(data.changes||[]).filter(path=>/(^|[/_.-])(tests?|specs?)([/_.-]|$)/i.test(path)).length;
+    const rows=[
+      [t('Test files changed','テスト変更'),tests],
+      [t('Linked pull requests','関連PR'),(data.pulls||[]).length]
+    ];
+    if (!data.sha) {
+      return svg(ink, ['Spec','TDD','Review','Pull request'].map((label,i)=>{
+        const enabled=i===1?s.flags&1:i===3?s.flags&2:true;
+        const y=16+i*50;
+        return box(24,y,370,39,enabled?blue:'#2e3657')+text(42,y+26,label,17,paper,'start')+
+          text(374,y+26,enabled?'ON':'OFF',15,enabled?'#ffde7d':ice,'end');
+      }).join(''));
+    }
+    return svg(ink,text(23,36,'Katsuo / '+data.sha.slice(0,7),19,paper,'start')+
+      rows.map(([name,count],i)=>{
+        const y=56+77*i;
+        const enabled=s.flags & (1<<i);
+        const status=!enabled?'OFF':!data.sha?'—':count?'OK':'CHECK';
+        return box(18,y,384,62,'#272e62')+
+          text(32,y+37,name,16,ice,'start')+
+          text(272,y+39,data.sha?count:'—',22,paper)+
+          box(303,y+13,87,36,enabled && data.sha && !count?orange:blue)+text(346,y+36,status,15,paper);
+      }).join(''));
   },
-  controls: s => choices('patch',[t('Original','修正前'),t('Trim spaces','空白を削除')],s.patch),
-  extra: s => `<code>− query.length &gt; 0
-+ query.trim().length &gt; 0</code><br><button data-key="approved"  data-value="1" ${!s.patch || s.approved?'disabled':''}>${t('Approve sample PR','変更を承認')}</button>`,
-  result: s => s.approved ? t('Review complete. Sample PR approved.','レビュー完了。変更を承認しました。') : s.patch ?
-    t('All three tests pass. Ready for review.','全テスト合格。レビュー可能です。') :
-    t('Three spaces slipped through as a search term.','空白だけの入力が検索語になっています。')
+  controls:s=>toggles('flags',[t('Test changes','テスト変更'),t('PR link','関連PR')],s.flags),
+  result(s) {
+    const data=window.publicProjects.Katsuo;
+    if(!data.sha) return t('Preview · Change the review rules.','プレビュー・レビュー条件を切り替えます。');
+    return s.flags ? t('Latest commit · ','最新コミット・')+data.sha.slice(0,7) :
+      t('No review rules selected.','チェック条件なし');
+  }
 };
 
 const memory = {
@@ -179,15 +194,22 @@ const runs=[
 const browserAgent = {
   name:'agent-fast', group:'evaluation', public:true,
   summary:['A local browser for agents. Compare five tools on ten browser tasks.', 'ローカルで動くエージェント用ブラウザ。10タスクで5つのツールを比較。'],
-  note:['All five tools completed ten tasks in this run on one Mac. Switch metrics or choose a comparison tool. The measurements are specific to this setup.', 'Mac 1台で5ツールが10タスクを完了した記録です。測定環境に依存するため、指標や比較対象を切り替えてご覧ください。'],
+  note:['All five tools finished ten tasks on the same Mac. Switch metrics or change the comparison tool. Results are from the November 2026 benchmark for v0.4.0.', 'Mac 1台で5ツールが10タスクを完了した記録です。測定環境に依存するため、指標や比較対象を切り替えてご覧ください。'],
   initial:{metric:0, baseline:1},
   render({metric,baseline}) {
     const largest=Math.max(...runs.map(row=>row[metric+1]));
-    return svg('#e2e9ff',runs.map((row,i)=>{
+    return svg('#0c1132',runs.map((row,i)=>{
       const y=16+i*40;
       const value=row[metric+1];
-      return text(17,y+22,row[0],14,ink,'start')+box(159,y+5,173*value/largest,23,i===0?blue:i===baseline?orange:'#a6bbf7',2)+
-        text(404,y+23,value+[' s','','k'][metric],17,ink,'end');
+      const color=i===0?'#76e4ff':i===baseline?'#ff7449':'#7f91ef';
+      const width=168*value/largest;
+      let meter='';
+      for(let j=0;j<168;j+=8) {
+        meter+=box(160+j,y+6,6,21,'#272d56');
+        if (j<width) meter+=box(160+j,y+6,Math.min(6,width-j),21,color);
+      }
+      return text(15,y+22,row[0],14,paper,'start')+meter+
+        text(404,y+23,value+[' s','','k'][metric],17,color,'end');
     }).join(''));
   },
   controls:s=>choices('metric',[t('Time','時間'),t('Calls','呼出数'),t('Input tokens','入力トークン')],s.metric),
@@ -208,8 +230,8 @@ const alpha = {
     const status=verified?t('Verified','確認済み'):checks===3?t('Ready','準備完了'):t('Open','未解決');
     const versions=[checks&1?'1.2.1':'1.2.0',checks&2?'1.2.1':'1.2.0'];
     return svg(verified?blue:orange,
-      `<path d="M28 47L106 18L184 47V109Q184 159 106 205Q28 159 28 109Z" fill="${ink}"/>`+
-      text(106,141,verified?'✓':checks===3?'↻':'!',88,paper)+
+      `<path d="M28 46h26V36h26V26h52v10h26v10h26v74h-8v18h-9v16h-13v13h-17v13h-16v11H91v-11H75v-13H58v-13H45v-16H36v-18h-8z" fill="${ink}"/>`+
+      text(106,135,verified?'✓':checks===3?'↻':'!',88,paper)+
       box(202,39,200,148,paper,12)+text(219,79,status,26,blue,'start')+
       text(219,120,'package',16,ink,'start')+text(383,120,versions[0],17,ink,'end')+
       text(219,157,'lockfile',16,ink,'start')+text(383,157,versions[1],17,ink,'end'));
@@ -239,8 +261,8 @@ function steps({flags}) {
 const diy = {
   name:'DIY-harness', group:'agents', public:true,
   summary:['Design a coding agent’s workflow and take the plan with you.', '開発エージェントの工程を設計し、プランを保存できます。'],
-  note:['The /diy-harness command creates a project-specific harness. Here, configure the steps and download a JSON outline of your choices.', '/diy-harness でプロジェクト固有の実行基盤を作成します。ここでは工程を選択し、構成案をJSONで保存できます。'],
-  initial:{flags:3},
+  note:['Choose a real repo, switch steps on or off and export a sample plan for /diy-harness with the project’s languages and revision.', '/diy-harness でプロジェクト固有の実行基盤を作成します。ここでは工程を選択し、構成案をJSONで保存できます。'],
+  initial:{flags:3, target:0},
   render(s) {
     const tasks=steps(s);
     const positions=[[66,64],[210,64],[354,64],[354,161],[210,161]];
@@ -253,8 +275,19 @@ const diy = {
       }).join('')+text(66,171,'0'+tasks.length,54,orange));
   },
   controls: s=>toggles('flags',[t('Test','テスト'),t('Review','レビュー'),t('Report','報告')],s.flags),
-  extra: s=>`<a download="workflow.json" href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify({steps:steps(s)},null,2))}">${t('Download plan','構成案を保存')} ↓ JSON</a>`,
-  result: s=>t(`${steps(s).length} steps · Choose what happens after the build.`,`全${steps(s).length}工程・実装後の処理を選んでください。`)
+  extra(s) {
+    const targets=Object.keys(window.publicProjects);
+    const name=targets[s.target];
+    const repo=window.publicProjects[name];
+    const plan={project:name, revision:repo.sha, languages:Object.keys(repo.languages||{}), steps:steps(s)};
+    return `<label>${t('Target repo','対象')} <select data-key="target">${targets.map((target,i)=>
+       `<option value="${i}" ${i===s.target?'selected':''}>${target}</option>`).join('')}</select></label>
+       <a download="workflow.json" href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(plan,null,2))}">${t('Save JSON','JSON保存')} ↓</a>`;
+  },
+  result(s) {
+    const [name,repo]=Object.entries(window.publicProjects)[s.target];
+    return [name,...Object.keys(repo.languages||{}).slice(0,2),t(steps(s).length+' steps',steps(s).length+' 工程')].join(' · ');
+  }
 };
 
 function clockTime(minutes) {
@@ -287,7 +320,7 @@ const transit = {
   }
 };
 
-const projects = [cedar,resume,katsuo,memory,browserAgent,alpha,diy,transit];
+const projects = [browserAgent,resume,katsuo,diy,cedar,memory,alpha,transit];
 for (const project of projects) {
   project.slug = project.name.toLowerCase().replaceAll(' ', '-');
   project.state = {...project.initial};
