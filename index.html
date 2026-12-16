@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf8f0">
+<title>Aakash Kavuru · AI Engineering · Nagoya</title>
+<meta name="description" content="Aakash Kavuru in Nagoya, Japan. Projects in agent harnesses, AI engineering and bilingual LLM evaluation.">
+<link rel="icon" href="nagoya.svg">
+<link rel="stylesheet" href="style.css">
+<script src="card.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="mark" href="#top" aria-label="Aakash Kavuru">AK<span>.</span></a>
+  <nav>
+    <a href="#work" data-ja="プロジェクト">Work</a>
+    <button id="lang" lang="ja">日本語</button>
+    <button id="show" class="qr" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M0 0h8v8H0zm12 0h8v8h-8zM0 12h8v8H0zm12 0h4v4h-4zm4 4h4v4h-4z"/></svg><span data-ja="QRコード">My QR</span></button>
+  </nav>
+</header>
+<main id="top">
+  <section class="hero">
+    <div>
+      <div class="tag"><i></i><span data-ja="名古屋・日本">Nagoya, Japan</span></div>
+      <h1>Aakash<br>Kavuru</h1>
+      <p class="role" data-ja="AIエンジニアリング・LLM評価">AI Engineering &amp; LLM Evaluation</p>
+      <p data-ja="AIエージェントの開発や評価に取り組んでいます。LLMの開発・ファインチューニング・ベンチマーク設計に携わる仕事を探しています。">I build tools for AI agents and design tests for how they behave. I’m looking for roles in LLM development, fine-tuning and benchmarking.</p>
+      <div class="actions">
+        <a class="primary" href="Aakash-Kavuru.vcf" download><span data-ja="連絡先を保存">Save contact</span> ↓</a>
+        <a href="mailto:aakashkavuru.psd@gmail.com"><span data-ja="メール">Email me</span> ↗</a>
+      </div>
+    </div>
+    <img src="nagoya.svg" alt="" width="640" height="500">
+  </section>
+  <section id="work">
+    <div class="heading"><h2 data-ja="プロジェクト">Selected work</h2><a href="https://github.com/aakashkavuru101">GitHub ↗</a></div>
+    <article>
+      <h3>Cedar-llm</h3>
+      <p data-ja="鳥取県を出発点に、航空写真から樹種の分布を地図にするプロジェクトです。">Mapping tree species from aerial photographs, starting in Tottori, Japan.</p>
+      <small data-ja="非公開">Private</small>
+    </article>
+    <article>
+      <h3><a href="https://github.com/aakashkavuru101/resume-agent">resume-agent ↗</a></h3>
+      <p data-ja="日本国内の求人を検索し、優先順位を付けて一覧で確認できるローカル実行型のデスクトップエージェントです。">A desktop agent that finds and ranks jobs in Japan. You can review the matches locally in a graphical interface.</p>
+    </article>
+    <article>
+      <h3><a href="https://github.com/aakashkavuru101/Katsuo">Katsuo ↗</a></h3>
+      <p data-ja="仕様の作成からテスト駆動開発、独立したレビューまでを一つのコマンドで実行します。変更はプルリクエストを通じて提案します。">One command takes a coding agent through specification, test-driven development and independent review. Every change goes through a pull request.</p>
+    </article>
+    <article>
+      <h3>Cognitive-Harness</h3>
+      <p data-ja="人間の記憶に関する研究をもとに、既存のエージェント実行基盤に記憶とコンテキストの管理機能を組み込みます。">Memory and context management for existing agent harnesses, drawing on research into how people remember information.</p>
+      <small data-ja="非公開">Private</small>
+    </article>
+    <article>
+      <h3><a href="https://github.com/aakashkavuru101/agent-fast">agent-fast ↗</a></h3>
+      <p data-ja="安全性を重視した初期設定で、AIエージェントがローカルのブラウザを操作できるようにします。">A local-first browser agent that lets AI agents operate a browser with secure defaults.</p>
+    </article>
+    <article>
+      <h3>Alpha</h3>
+      <p data-ja="セキュリティツールが問題を検出した後、開発者がどう対応するかに焦点を当てたプロジェクトです。">A security project focused on what developers do after a tool flags a problem.</p>
+      <small data-ja="非公開">Private</small>
+    </article>
+    <article>
+      <h3><a href="https://github.com/aakashkavuru101/DIY-harness">DIY-harness ↗</a></h3>
+      <p data-ja="コマンド /diy-harness で、プロジェクトに合わせたエージェント実行基盤を作成できます。">Run /diy-harness to build a custom agent harness around a project’s workflow.</p>
+    </article>
+  </section>
+  <section class="study">
+    <div class="tag" data-ja="愛知の公共交通　/　評価設計">Aichi Transit　/　Evaluation design</div>
+    <div class="time">25:10</div>
+    <h2 data-ja="金曜の時刻表に「25:10」とあります。実際にバスに乗るのは何曜日の何時ですか？">Friday’s timetable says 25:10. When do you catch the bus?</h2>
+    <details>
+      <summary data-ja="答えと採点方法を見る">See the answer and how I’d score it</summary>
+      <p data-ja="土曜の午前1時10分です。運行日は金曜のままです。曜日と時刻を別々に採点すれば、時刻が合っていても乗車日を間違えたケースを検出できます。">Saturday at 1:10 a.m. The trip belongs to Friday’s service. I’d score the weekday and the time separately to catch models that get the hour right but send you to the stop a day early.</p>
+    </details>
+    <p data-ja="愛知県の時刻表をDuckDBに取り込み、過去の版をParquet形式で保存するPythonパイプラインを開発しました。テストではこの時刻表記を保持できることを確認しています。次は、同じ時刻表を使って日本語と英語で回答を比較する評価を計画しています。">I built a Python pipeline that loads Aichi timetables into DuckDB and keeps past versions in Parquet. This time comes from an offline test. My next step is a benchmark that asks the same timetable questions in Japanese and English.</p>
+  </section>
+</main>
+<footer>
+  <h2 data-ja="ご連絡はこちら">Let’s talk</h2>
+  <a href="mailto:aakashkavuru.psd@gmail.com">aakashkavuru.psd@gmail.com ↗</a>
+  <a href="https://github.com/aakashkavuru101">GitHub ↗</a>
+</footer>
+<dialog aria-labelledby="qr-title">
+  <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+  <h2 id="qr-title">Aakash Kavuru</h2>
+  <img src="Aakash-Kavuru.png" alt="QR code for Aakash Kavuru’s portfolio">
+  <a href="Aakash-Kavuru.png" download data-ja="カードを保存 ↓">Save card ↓</a>
+</dialog>
+</body>
+</html>
