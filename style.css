@@ -196,7 +196,7 @@ body:has(dialog[open]) { overflow:hidden }
   html { scroll-behavior:smooth }
   .flow { animation:flow 1.2s linear infinite }
   @keyframes flow { to { stroke-dashoffset:-26 } }
-  .sky::after,.brand span,footer span { animation:pulse 2s steps(2) infinite }
+  .sky::after,.brand span { animation:pulse 2s steps(2) infinite }
   @keyframes pulse { 50% { opacity:.4 } }
 }
 #focus[data-project="diy-harness"] { --accent:#ffcb68; --surface:#172450 }
@@ -220,11 +220,6 @@ body:has(dialog[open]) { overflow:hidden }
 @media(max-width:820px) {
   .panorama { width:100%; float:none; margin:0 0 12px }
 }
-.availability {
-  display:inline-flex; align-items:center; gap:8px; margin-top:10px;
-  font-size:12px; color:#91ebff;
-}
-.availability i { width:9px; height:9px; background:currentColor; border-radius:50%; flex:none }
 #about {
   display:grid; grid-template-columns:1.45fr 1fr; gap:7%;
   margin-top:52px; padding-top:42px; border-top:2px solid var(--edge); scroll-margin-top:10px;
@@ -245,7 +240,6 @@ body:has(dialog[open]) { overflow:hidden }
   .actions a { font-size:13px; padding:11px 10px }
 }
 @media(max-width:400px) {
-  .availability { font-size:11px }
   .actions { flex-wrap:wrap }
   .actions a { font-size:12px; padding-inline:8px }
 }
