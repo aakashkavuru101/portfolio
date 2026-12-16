@@ -118,6 +118,7 @@ function showRepository(project) {
 
 function showProject(project) {
   current=project;
+  focusPanel.dataset.project=project.slug;
   const index=projects.indexOf(project);
   select('#counter').textContent='0'+(index+1)+' / 08';
   for (const item of menu.children) {
@@ -130,7 +131,7 @@ function showProject(project) {
   focusPanel.innerHTML=`<article>
     <div class="project-details">
       <div class="eyebrow">${dataLabel}</div>
-      <h3>${project.name}</h3>
+      <h3>${project.title || project.name}</h3>
       <p>${t(...project.summary)}</p>
       <div class="project-links"></div>
     </div>
@@ -201,7 +202,6 @@ focusPanel.addEventListener('click',async event=>{
   if (data.key || data.toggle) {
     const key=data.key || data.toggle;
     current.state[key]=data.toggle ? current.state[key] ^ Number(data.bit) : Number(data.value);
-    if(key==='checks') current.state.verified=0;
     draw();
     const selector=data.toggle?'[data-bit="'+data.bit+'"]':'button[data-key="'+key+'"][data-value="'+data.value+'"]';
     const replacement=focusPanel.querySelector(selector);
@@ -228,7 +228,7 @@ focusPanel.addEventListener('click',async event=>{
 for(const project of projects) {
   const item=document.createElement('a');
   item.href='#'+project.slug;
-  item.innerHTML=sprite(project.slug)+'<span>'+project.name+'</span>';
+  item.innerHTML=sprite(project.slug)+'<span>'+(project.title || project.name)+'</span>';
   menu.append(item);
   item.setAttribute("aria-label",project.name);
   item.title=project.name;

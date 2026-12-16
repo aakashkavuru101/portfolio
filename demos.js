@@ -167,26 +167,41 @@ const katsuo = {
 };
 
 const memory = {
-  name:'Cognitive-Harness', group:'agents', private:true,
-  summary:['Helps an agent recall the right context for its current task.', 'エージェントがタスクに合った記憶を呼び出せるようにします。'],
-  note:['The project draws on human memory research. In this simplified example, related notes compete for room in the prompt. Shrink the limit and watch the lower-priority notes drop out.', '人間の記憶研究を参考にしています。例では入力に使えるメモの数を減らすと、優先度の低い情報が外れます。'],
-  initial:{task:0, limit:3},
-  render({task,limit}) {
-    const notes=[t('Nagoya','名古屋'),'Python',t('Rail pass','定期券'),'DuckDB',t('Aichi','愛知'),'Parquet'];
-    let edges='',nodes='';
-    notes.forEach((note,i)=>{
-      const x=i%2?350:70;
-      const y=42+Math.floor(i/2)*71;
-      const active=i%2===task && Math.floor(i/2)<limit;
-      edges+=`<path d="M${x} ${y} Q210 ${y} 210 113" stroke="${active?paper:'#6b86ed'}" stroke-width="${active?3:1}" fill="none" stroke-dasharray="${active?'7 4':'1 3'}" class="${active?'flow':''}"/>`;
-      nodes+=box(x-54,y-19,108,38,active?paper:'#122f9e',19)+text(x,y+6,note,16,active?ink:ice);
+  name:'Cognitive-Harness', title:'Cognitive Harness', private:true,
+  summary:['Give an agent the memories it needs for the task at hand.', '今の作業に必要な記憶を選び、エージェントに渡します。'],
+  note:['Inspired by research on human memory. Switch tasks and shrink the context budget to see which notes stay. The demo uses fixed priorities and sample token costs.', '人の記憶研究を参考にした設計です。タスクと予算を変えると、残る記憶が変わります。優先順位とトークン数はデモ用です。'],
+  initial:{task:0, limit:90},
+  recall({task,limit}) {
+    const notes=[
+      [t('Nagoya station','名古屋駅'),40,0],['DuckDB',30,1],
+      [t('Last bus','最終バス'),32,0],['GTFS-JP',28,1],
+      [t('Rail pass','定期券'),24,0],['Parquet',22,1]
+    ];
+    let used=0;
+    return notes.map(([name,cost,topic])=>{
+      const kept=topic===task && used+cost<=limit;
+      if(kept) used+=cost;
+      return {name,cost,kept,used};
     });
-    return svg(blue,edges+nodes+dot(210,113,58,'#ffffff33')+dot(210,113,49,ink)+dot(210,80,5,orange)+
-      text(210,122,limit+' / 6',25,paper)+text(210,143,t('in context','呼び出し'),12,ice));
   },
-  controls: s => choices('task',[t('Plan a trip','旅程作り'),t('Build a pipeline','データ処理')],s.task),
-  extra: s => slider('limit',s.limit,1,3,1,t('One note','1件'),t('Three notes','3件')),
-  result: s => s.task ? t('Recall the project’s technical choices.','プロジェクトの技術選定を参照します。') : t('Recall travel plans and tickets.','旅程と乗車券の情報を参照します。')
+  render(s) {
+    const notes=this.recall(s);
+    const used=notes.at(-1).used;
+    let art=text(18,30,'RECALL',17,'#77ecff','start')+text(400,30,used+' / '+s.limit+' tokens',15,paper,'end');
+    for(let i=0;i<32;i++) art+=box(18+i*12,45,9,12,i<Math.floor(32*used/s.limit)?'#70e5ff':'#473775');
+    notes.forEach(({name,cost,kept},i)=>{
+      const x=18+i%2*196,y=74+Math.floor(i/2)*48;
+      art+=box(x,y,187,40,kept?'#93e7ff':'#372964')+box(x,y,5,40,kept?'#fff3da':'#69549c')+
+        text(x+14,y+26,name,15,kept?ink:ice,'start')+text(x+174,y+26,cost,14,kept?ink:ice,'end');
+    });
+    return svg('#201442',art);
+  },
+  controls:s=>choices('task',[t('Plan a trip','旅程を作る'),t('Query transit data','交通データ分析')],s.task),
+  extra:s=>slider('limit',s.limit,40,100,5,t('Context budget','トークン予算'),'40 – 100'),
+  result(s) {
+    const names=this.recall(s).filter(n=>n.kept).map(n=>n.name);
+    return t('Sent to the agent · ','渡す記憶・')+names.join(' + ');
+  }
 };
 
 // Published run from agent-fast v0.4.0, November 12, 2026.
@@ -225,71 +240,83 @@ const browserAgent = {
 };
 
 const alpha = {
-  name:'Alpha', group:'agents', private:true,
-  summary:['A security workflow for following a finding through to a verified fix.', 'セキュリティの指摘から修正の確認までを追うワークフローです。'],
-  note:['Try closing a sample dependency alert. The example checks that the library update and the project lockfile agree before it accepts a verification request.', '依存パッケージの更新例です。バージョンとロックファイルが一致してから、確認を完了できます。'],
-  initial:{checks:0, verified:0},
-  render({checks,verified}) {
-    const status=verified?t('Verified','確認済み'):checks===3?t('Ready','準備完了'):t('Open','未解決');
-    const versions=[checks&1?'1.2.1':'1.2.0',checks&2?'1.2.1':'1.2.0'];
-    return svg(verified?blue:orange,
-      `<path d="M28 46h26V36h26V26h52v10h26v10h26v74h-8v18h-9v16h-13v13h-17v13h-16v11H91v-11H75v-13H58v-13H45v-16H36v-18h-8z" fill="${ink}"/>`+
-      text(106,135,verified?'✓':checks===3?'↻':'!',88,paper)+
-      box(202,39,200,148,paper,12)+text(219,79,status,26,blue,'start')+
-      text(219,120,'package',16,ink,'start')+text(383,120,versions[0],17,ink,'end')+
-      text(219,157,'lockfile',16,ink,'start')+text(383,157,versions[1],17,ink,'end'));
+  name:'Alpha', title:'Alpha', private:true,
+  summary:['Alpha checks whether a security fix resolves the original problem while preserving normal use.', 'Alphaは、セキュリティ上の問題を修正した後も、通常の操作ができるかを検証します。'],
+  note:['Delta reproduces a finding in an authorized sandbox and records evidence. Omega proposes a change for review, then repeats the check and tests normal use. Try both fixes on a fictional shared notebook.', 'Deltaは許可された検証環境で問題を再現し、証拠を記録します。Omegaはレビュー用の修正案を作り、再現テストと通常操作の確認を行います。架空の共有ノートで2つの修正案を比較できます。'],
+  initial:{phase:0, replay:0, fix:0},
+  render({phase,replay,fix}) {
+    const accent=phase?'#80eaff':'#ff8457';
+    const mark=phase?['0111110','1100011','1100011','1100011','0100010','0110110','1110111']:['0001000','0011100','0010100','0110110','0100010','1100011','1111111'];
+    let art=box(15,19,126,188,'#281f43')+text(78,178,phase?'OMEGA':'DELTA',18,accent);
+    mark.forEach((row,y)=>[...row].forEach((bit,x)=>{
+      if(bit==='1') art+=box(36+x*12,53+y*12,12,12,accent);
+    }));
+    const status=phase ? (fix?t('Both checks pass','両方合格'):t('Regression','通常操作に影響')) :
+      (replay?t('Reproduced','再現を確認'):t('Reported','報告内容'));
+    art+=text(158,47,status,20,accent,'start');
+    const rows=[[t('Guest edits','ゲストの編集'),!phase],[t('Owner edits','所有者の編集'),!phase||fix]];
+    rows.forEach(([label,allowed],i)=>{
+      const y=86+i*65;
+      const pass=Boolean(allowed)===Boolean(i);
+      art+=text(158,y,label,15,ice,'start')+
+        text(158,y+24,allowed?t('Allowed','許可'):t('Blocked','拒否'),17,paper,'start')+
+        text(400,y+24,pass?'PASS':'FAIL',15,pass?'#80eaff':'#ff8457','end');
+    });
+    return svg('#160f2c',art);
   },
-  controls: s => toggles('checks',[t('Patch','更新'),t('Sync lock','同期')],s.checks).replace('</div>',
-    `<button data-key="verified" data-value="1" ${s.checks===3 && !s.verified?'':'disabled'}>${t('Verify','確認')}</button></div>`),
-  extra({checks,verified}) {
-    const log = [
-      'library  1.2.0  →  1.2.1',
-      'lockfile 1.2.0  ≠  package 1.2.1',
-      'lockfile 1.2.1  ≠  package 1.2.0',
-      verified ? '✓  library@1.2.1 · verified' : 'library@1.2.1 · pending'
-    ];
-    return `<code>${log[checks]}</code>`;
+  controls:s=>choices('phase',[t('Δ Delta · Replay','Δ Delta・再現'),t('Ω Omega · Retest','Ω Omega・再検証')],s.phase),
+  extra(s) {
+    if(s.phase) return choices('fix',[t('Block all edits','全員の編集を禁止'),t('Owner only','所有者のみ許可')],s.fix);
+    return s.replay ? `<button data-key="phase" data-value="1">${t('Compare fixes in Omega →','Omegaで修正案を比較 →')}</button>` :
+      `<button data-key="replay" data-value="1">${t('Replay sample case','サンプルを再現')}</button>`;
   },
-  result: s => [
-    t('Update both files to version 1.2.1.','両方のファイルを1.2.1に更新します。'),
-    t('The lockfile still pins the old version.','ロックファイルが古いバージョンのままです。'),
-    t('The package still needs its patch.','パッケージの更新が必要です。'),
-    s.verified?t('Both versions match. Sample alert closed.','バージョン一致。対応完了です。'):t('Versions match. Verify the fix.','バージョンが一致しました。修正を確認できます。')
-  ][s.checks]
+  result(s) {
+    if(!s.phase) return s.replay ?
+      t('Replay confirmed that a guest could change a private note.','ゲストが非公開ノートを編集できることを再現しました。') :
+      t('Only the owner should be able to edit this note.','このノートを編集できるのは所有者だけのはずです。');
+    return s.fix ? t('Guests are blocked and the owner can still edit.','ゲストの編集を防ぎ、所有者は引き続き編集できます。') :
+      t('Blocking everyone also stops the owner. Try the other fix.','全員を拒否すると所有者も編集できません。別の修正案を試してください。');
+  }
 };
 
-function steps({flags}) {
-  return ['plan','build', ...['test','review','report'].filter((name,i)=>flags & (1<<i))];
-}
 const diy = {
-  name:'DIY-harness', group:'agents', public:true,
-  summary:['Design a coding agent’s workflow and take the plan with you.', '開発エージェントの工程を設計し、プランを保存できます。'],
-  note:['Choose a real repo, switch steps on or off and export a sample plan for /diy-harness with the project’s languages and revision.', '/diy-harness でプロジェクト固有の実行基盤を作成します。ここでは工程を選択し、構成案をJSONで保存できます。'],
-  initial:{flags:3, target:0},
-  render(s) {
-    const tasks=steps(s);
-    const positions=[[66,64],[210,64],[354,64],[354,161],[210,161]];
-    const ja={plan:'計画',build:'実装',test:'テスト',review:'レビュー',report:'報告'};
-    return svg(ink,
-      `<polyline points="${positions.slice(0,tasks.length).join(' ')}" class="flow" stroke-dasharray="9 4" fill="none" stroke="${orange}" stroke-width="4"/>`+
-      tasks.map((name,i)=>{
-        const [x,y]=positions[i];
-        return box(x-50,y-26,100,52,i<2?blue:paper,9)+text(x,y+6,t(name,ja[name]),17,i<2?paper:ink);
-      }).join('')+text(66,171,'0'+tasks.length,54,orange));
+  name:'DIY-harness', title:'DIY Harness', public:true,
+  summary:['Build a coding harness for a repository with /diy-harness.', '/diy-harness でリポジトリに合わせた開発環境を組み立てます。'],
+  note:['Choose skills from the public repository. The exported plan includes their actual SKILL.md paths and the target revision.', '公開リポジトリのスキルを選択すると、SKILL.md のパスと対象のリビジョンを含む構成案を保存できます。'],
+  initial:{flags:3,target:0},
+  skills() {
+    const files=window.publicProjects[this.name].paths || [];
+    return ['tdd','code-review','pr'].filter(id=>files.includes('skills/'+id+'/SKILL.md'));
   },
-  controls: s=>toggles('flags',[t('Test','テスト'),t('Review','レビュー'),t('Report','報告')],s.flags),
+  render(s) {
+    const name=Object.keys(window.publicProjects)[s.target];
+    const slots=this.skills();
+    let art=text(20,31,'/diy-harness',17,'#ffcf64','start')+text(399,31,name,16,paper,'end')+
+      box(24,56,372,5,'#6387ea')+box(24,177,372,5,'#6387ea');
+    slots.forEach((id,i)=>{
+      const x=24+i*128;
+      const enabled=s.flags & (1<<i);
+      const color=enabled?'#ffba49':'#516298';
+      for(let j=0;j<6;j++) art+=box(x+14+j*16,69,8,100,color);
+      art+=box(x,80,116,78,color)+box(x+4,84,108,70,enabled?'#27376d':ink)+
+        text(x+58,114,id,15,paper)+text(x+58,140,enabled?'ON':'OFF',14,color);
+    });
+    return svg('#101a45',art+text(210,210,t('SKILL MODULES','スキル構成'),14,ice));
+  },
+  controls(s) { return toggles('flags',this.skills(),s.flags); },
   extra(s) {
     const targets=Object.keys(window.publicProjects);
     const name=targets[s.target];
     const repo=window.publicProjects[name];
-    const plan={project:name, revision:repo.sha, languages:Object.keys(repo.languages||{}), steps:steps(s)};
+    const skills=this.skills().filter((id,i)=>s.flags & (1<<i)).map(id=>'skills/'+id+'/SKILL.md');
+    const plan={project:name,revision:repo.sha,languages:Object.keys(repo.languages||{}),skills};
     return `<label>${t('Target repo','対象')} <select data-key="target">${targets.map((target,i)=>
-       `<option value="${i}" ${i===s.target?'selected':''}>${target}</option>`).join('')}</select></label>
-       <a download="workflow.json" href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(plan,null,2))}">${t('Save JSON','JSON保存')} ↓</a>`;
+      `<option value="${i}" ${i===s.target?'selected':''}>${target}</option>`).join('')}</select></label>
+      <a download="harness-plan.json" href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(plan,null,2))}">${t('Save plan','構成を保存')} ↓</a>`;
   },
   result(s) {
-    const [name,repo]=Object.entries(window.publicProjects)[s.target];
-    return [name,...Object.keys(repo.languages||{}).slice(0,2),t(steps(s).length+' steps',steps(s).length+' 工程')].join(' · ');
+    const active=this.skills().filter((id,i)=>s.flags & (1<<i));
+    return active.length?active.join(' → '):t('Select a skill to get started.','スキルを選んでください。');
   }
 };
 

@@ -199,3 +199,14 @@ body:has(dialog[open]) { overflow:hidden }
   .sky::after,.brand span,footer span { animation:pulse 2s steps(2) infinite }
   @keyframes pulse { 50% { opacity:.4 } }
 }
+#focus[data-project="diy-harness"] { --accent:#ffcb68; --surface:#172450 }
+#focus[data-project="cognitive-harness"] { --accent:#93e7ff; --surface:#261b49 }
+#focus[data-project="alpha"] { --accent:#ff906c; --surface:#271930 }
+#focus { background-color:var(--surface,var(--panel)) }
+#focus .eyebrow, #focus output { color:var(--accent,var(--light)) }
+#focus .scene { outline-color:var(--accent,#6673aa) }
+#focus[data-project="diy-harness"] .choices button[aria-pressed=true],
+#focus[data-project="cognitive-harness"] .choices button[aria-pressed=true],
+#focus[data-project="alpha"] .choices button[aria-pressed=true] {
+  background:var(--accent); border-color:var(--accent); color:var(--ink);
+}
