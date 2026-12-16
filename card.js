@@ -39,7 +39,6 @@ const sprites = {
   'diy-harness':['......w..w','.....ww..w','.....wwwww','.....wwwww','....wwwww.','...bbww...','..bbb.....','.bbb......','bob.......','bb........'],
   'cedar-llm':['....a.....','...aaa....','..aaaaa...','...ooo....','..ooooo...','.ooooooo..','..aaaaa...','.aaaaaaa..','....w.....','....w.....'],
   'cognitive-harness':['..w.w.w...','.bbbbbbb..','wbwwwwwbw.','.bwpppwb..','wbwpppwbw.','.bwpppwb..','wbwwwwwbw.','.bbbbbbb..','..w.w.w...','..........'],
-  alpha:['...aaa....','..a...a...','..a...a...','.ooooooo..','.ooowooo..','.oowwwoo..','.ooowooo..','.ooowooo..','.ooooooo..','..........'],
   'aichi-transit':['..wwwww...','.wwwwwww..','.wbbpbbw..','.wbbpbbw..','.ooooooo..','.wawwwaw..','.wwwwwww..','..w...w...','.wwwwwww..','w.......w.']
 };
 function sprite(id) {
@@ -116,11 +115,60 @@ function showRepository(project) {
   filter();
 }
 
+// Small pixel landscapes for the project selector. Each uses a 144 × 36 grid.
+function panorama(project) {
+  const terrain=project===cedar;
+  const ocean=project===katsuo;
+  const circuit=project===memory || project===diy;
+  const color=['#74dfff','#ff9371','#ffbc60','#ffcb68','#99e6ff','#dbabff','#ff8466'][projects.indexOf(project)];
+  let art=box(0,0,144,36,'#10133b');
+  for(let i=0;i<34;i++) art+=box(i*47%144,i*i*11%27,1,1,ice);
+  if(circuit) {
+    for(let i=0;i<5;i++) {
+      const y=4+i*7;
+      const x=23+i*19;
+      art+=`<path d="M0 ${y}H${x}l6 ${i%2?5:-5}h130" stroke="#535197" fill="none"/>`;
+      art+=box(x-2,y-1,3,3,color)+box(137-x,y-1,3,3,'#718bff');
+    }
+  } else {
+    art+=dot(project===resume?36:106,17,12,color);
+    for(let i=0;i<144;i+=3){
+      const y=20+Math.round(4*Math.sin(i/13)+3*Math.cos(i/6));
+      art+=box(i,y,3,36-y,'#4f60c4');
+    }
+    if(ocean) {
+      art+=box(0,22,144,14,'#213ca2');
+      for(let i=0;i<36;i++) art+=box(i*31%144,23+i*7%13,4,1,i%3?ice:color);
+    } else if(terrain) {
+      for(let i=0;i<24;i++) {
+        const x=i*6,y=15+(i*5)%13;
+        for(let j=0;j<8;j++) art+=box(x-Math.floor(j/2),y+j*2,1+2*Math.floor(j/2),2,i%2?'#151950':'#273486');
+      }
+    } else {
+      for(let i=0;i<21;i++) {
+        const y=11+(i*13)%17;
+        art+=box(i*7,y,7,36-y,i%2?'#24276a':'#141b55');
+        for(let j=y+2;j<36;j+=4) art+=box(1+i*7,j,2,2,(i+j)%3?'#577aea':'#ffd283');
+      }
+      if(project===transit) {
+        art+=box(0,31,144,5,ink);
+        for(let i=0;i<4;i++) {
+          art+=box(4+i*29,22,28,9,paper)+box(4+i*29,28,28,1,orange);
+          for(let j=0;j<5;j++) art+=box(6+i*29+j*5,24,3,3,ink);
+        }
+      }
+      if(project===browserAgent) for(let i=0;i<6;i++) art+=box(i*10,33-i*4,36,1,i%2?orange:'#74dfff');
+    }
+  }
+  const badge=sprite(project.slug).replace('<svg ','<svg x="61" y="7" width="22" height="22" ');
+  return `<svg class="panorama" aria-hidden="true" viewBox="0 0 144 36" shape-rendering="crispEdges">${art}${dot(72,18,16,ink)}${badge}</svg>`;
+}
+
 function showProject(project) {
   current=project;
   focusPanel.dataset.project=project.slug;
   const index=projects.indexOf(project);
-  select('#counter').textContent='0'+(index+1)+' / 08';
+  select('#counter').textContent=[index+1,projects.length].map(n=>String(n).padStart(2,'0')).join(' / ');
   for (const item of menu.children) {
     item.setAttribute('aria-current',String(item.hash==='#'+project.slug));
   }
@@ -130,6 +178,7 @@ function showProject(project) {
     project===transit ? t('Test fixture','テストケース') : t('Public · Interactive example','公開・操作例');
   focusPanel.innerHTML=`<article>
     <div class="project-details">
+      ${panorama(project)}
       <div class="eyebrow">${dataLabel}</div>
       <h3>${project.title || project.name}</h3>
       <p>${t(...project.summary)}</p>
@@ -237,6 +286,7 @@ for(const project of projects) {
 function choose(project) {
   history.replaceState(null,'','#'+project.slug);
   showProject(project);
+  if(select('#work').getBoundingClientRect().top < 0) select('#work').scrollIntoView();
 }
 function navigate(direction) {
   const index=(projects.indexOf(current)+direction+projects.length)%projects.length;
@@ -256,7 +306,7 @@ select('#work').onkeydown=event=>{
   if(event.key==='ArrowLeft' || event.key==='ArrowRight') {
     event.preventDefault();
     navigate(event.key==='ArrowLeft'?-1:1);
-    select('[aria-current="true"]').focus({preventScroll:true});
+    menu.querySelector('[aria-current="true"]').focus({preventScroll:true});
   }
 };
 select('#show').onclick=select('#save').onclick=()=>select('#contact').showModal();

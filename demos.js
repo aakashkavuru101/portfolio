@@ -122,10 +122,15 @@ const resume = {
   extra:s=>`<span>${t('Skills from ','スキルの出典：')}${profiles[s.profile]} · ${profileSkills(s.profile).join(' / ')}</span>`,
   result(s) {
     const best=rankJobs(s)[0];
+    const tied=rankJobs(s).filter(job=>job.hits.length===best.hits.length);
+    if(best.hits.length && tied.length>1) return t('Tied · ','同点・')+tied.map(job=>job.city).join(' / ');
     return best.hits.length ? t('Top match · ','最上位・')+best.city+' / '+best.hits.join(' · ') : t('No matching skills.','該当スキルなし');
   }
 };
 
+function changedTests(data) {
+  return (data.changes||[]).filter(path=>!/\.md$/i.test(path) && /(^|[/_.-])(tests?|spec)([/_.-]|$)/i.test(path)).length;
+}
 const katsuo = {
   name:'Katsuo', public:true,
   summary:['One command takes a coding agent through a spec, tests, independent review and a pull request.', '1つのコマンドで仕様、テスト、独立レビュー、プルリクエストまで進めます。'],
@@ -133,7 +138,7 @@ const katsuo = {
   initial:{flags:3},
   render(s) {
     const data=window.publicProjects.Katsuo;
-    const tests=(data.changes||[]).filter(path=>/(^|[/_.-])(tests?|specs?)([/_.-]|$)/i.test(path)).length;
+    const tests=changedTests(data);
     const rows=[
       [t('Test files changed','テスト変更'),tests],
       [t('Linked pull requests','関連PR'),(data.pulls||[]).length]
@@ -161,7 +166,10 @@ const katsuo = {
   result(s) {
     const data=window.publicProjects.Katsuo;
     if(!data.sha) return t('Preview · Change the review rules.','プレビュー・レビュー条件を切り替えます。');
-    return s.flags ? t('Latest commit · ','最新コミット・')+data.sha.slice(0,7) :
+    const evidence=[];
+    if(s.flags&1) evidence.push(t('Changed test files · ','変更したテストファイル・')+changedTests(data));
+    if(s.flags&2) evidence.push(data.pulls.length?data.pulls.map(n=>'PR #'+n).join(', '):t('No linked PR','関連PRなし'));
+    return s.flags ? evidence.join(' · ') :
       t('No review rules selected.','チェック条件なし');
   }
 };
@@ -239,46 +247,6 @@ const browserAgent = {
   }
 };
 
-const alpha = {
-  name:'Alpha', title:'Alpha', private:true,
-  summary:['Alpha checks whether a security fix resolves the original problem while preserving normal use.', 'Alphaは、セキュリティ上の問題を修正した後も、通常の操作ができるかを検証します。'],
-  note:['Delta reproduces a finding in an authorized sandbox and records evidence. Omega proposes a change for review, then repeats the check and tests normal use. Try both fixes on a fictional shared notebook.', 'Deltaは許可された検証環境で問題を再現し、証拠を記録します。Omegaはレビュー用の修正案を作り、再現テストと通常操作の確認を行います。架空の共有ノートで2つの修正案を比較できます。'],
-  initial:{phase:0, replay:0, fix:0},
-  render({phase,replay,fix}) {
-    const accent=phase?'#80eaff':'#ff8457';
-    const mark=phase?['0111110','1100011','1100011','1100011','0100010','0110110','1110111']:['0001000','0011100','0010100','0110110','0100010','1100011','1111111'];
-    let art=box(15,19,126,188,'#281f43')+text(78,178,phase?'OMEGA':'DELTA',18,accent);
-    mark.forEach((row,y)=>[...row].forEach((bit,x)=>{
-      if(bit==='1') art+=box(36+x*12,53+y*12,12,12,accent);
-    }));
-    const status=phase ? (fix?t('Both checks pass','両方合格'):t('Regression','通常操作に影響')) :
-      (replay?t('Reproduced','再現を確認'):t('Reported','報告内容'));
-    art+=text(158,47,status,20,accent,'start');
-    const rows=[[t('Guest edits','ゲストの編集'),!phase],[t('Owner edits','所有者の編集'),!phase||fix]];
-    rows.forEach(([label,allowed],i)=>{
-      const y=86+i*65;
-      const pass=Boolean(allowed)===Boolean(i);
-      art+=text(158,y,label,15,ice,'start')+
-        text(158,y+24,allowed?t('Allowed','許可'):t('Blocked','拒否'),17,paper,'start')+
-        text(400,y+24,pass?'PASS':'FAIL',15,pass?'#80eaff':'#ff8457','end');
-    });
-    return svg('#160f2c',art);
-  },
-  controls:s=>choices('phase',[t('Δ Delta · Replay','Δ Delta・再現'),t('Ω Omega · Retest','Ω Omega・再検証')],s.phase),
-  extra(s) {
-    if(s.phase) return choices('fix',[t('Block all edits','全員の編集を禁止'),t('Owner only','所有者のみ許可')],s.fix);
-    return s.replay ? `<button data-key="phase" data-value="1">${t('Compare fixes in Omega →','Omegaで修正案を比較 →')}</button>` :
-      `<button data-key="replay" data-value="1">${t('Replay sample case','サンプルを再現')}</button>`;
-  },
-  result(s) {
-    if(!s.phase) return s.replay ?
-      t('Replay confirmed that a guest could change a private note.','ゲストが非公開ノートを編集できることを再現しました。') :
-      t('Only the owner should be able to edit this note.','このノートを編集できるのは所有者だけのはずです。');
-    return s.fix ? t('Guests are blocked and the owner can still edit.','ゲストの編集を防ぎ、所有者は引き続き編集できます。') :
-      t('Blocking everyone also stops the owner. Try the other fix.','全員を拒否すると所有者も編集できません。別の修正案を試してください。');
-  }
-};
-
 const diy = {
   name:'DIY-harness', title:'DIY Harness', public:true,
   summary:['Build a coding harness for a repository with /diy-harness.', '/diy-harness でリポジトリに合わせた開発環境を組み立てます。'],
@@ -325,8 +293,8 @@ function clockTime(minutes) {
 }
 const transit = {
   name:'Aichi Transit', group:'evaluation',
-  summary:['When does Friday’s last bus actually leave? Try this bilingual evaluation case.', '金曜の最終バスはいつ出発？ 日英の評価例を試せます。'],
-  note:['My Python pipeline keeps original GTFS-JP times in DuckDB and past schedules in Parquet. This prototype tests a planned benchmark question. Score the day separately from the time.', 'PythonでGTFS-JPの時刻を保持し、DuckDBで検索、過去の版をParquetで保存します。構想中の評価では曜日と時刻を別々に採点します。'],
+  summary:['When does a Friday bus marked 25:10 leave? Try a timetable edge case.', '金曜ダイヤの25:10は何曜日？ 深夜の時刻を読み解きます。'],
+  note:['I built a transit benchmark with 64 Japanese–English question pairs across 32 Aichi timetable feeds. This separate exercise tests the difference between service day and calendar day.', '愛知県の時刻表32フィードを使い、日英64組のベンチマークを作成しました。この練習問題では運行日と実際の乗車日の違いを確認できます。'],
   initial:{minutes:1510, answer:-1},
   render({minutes,answer}) {
     const x=30+360*(minutes-1320)/240;
@@ -336,7 +304,7 @@ const transit = {
       text(396,36,'GTFS-JP',14,ice,'end')+
       text(210,133,clockTime(minutes),94,paper)+
       box(30,177,360,5,ice)+dot(210,180,9,paper)+dot(x,180,13,orange)+
-      text(210,212,answer<0?t('Midnight','午前0時'):day+' '+clockTime(minutes%1440),15,paper));
+      text(210,212,answer<0?t('24:00 · Midnight','24:00 · 午前0時'):day+' '+clockTime(minutes%1440),15,paper));
   },
   controls: s=>choices('answer',[t('Friday','金曜'),t('Saturday','土曜')],s.answer),
   extra: s=>slider('minutes',s.minutes,1320,1560,10,'22:00','26:00'),
@@ -350,7 +318,7 @@ const transit = {
   }
 };
 
-const projects = [browserAgent,resume,katsuo,diy,cedar,memory,alpha,transit];
+const projects = [browserAgent,resume,katsuo,diy,cedar,memory,transit];
 for (const project of projects) {
   project.slug = project.name.toLowerCase().replaceAll(' ', '-');
   project.state = {...project.initial};
