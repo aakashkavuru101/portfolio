@@ -88,38 +88,41 @@ const cedar = {
   }
 };
 
-// Match role keywords to the owner's real public projects, as a small ranking example.
-const roles = [
-  ['Job search', '求人検索', ['japan', 'jobs', 'ranking', 'gui']],
-  ['Coding agents', '開発支援', ['harness', 'spec', 'review', 'tdd', 'coding']],
-  ['Browser AI', 'ブラウザAI', ['browser', 'local', 'mcp', 'secure']]
-];
-function rankProjects({role}) {
-  return Object.entries(window.publicProjects).map(([name,repo])=>{
-    const source=[name,repo.description,...Object.keys(repo.languages||{}),...(repo.paths||[])].join(' ').toLowerCase();
-    const hits=roles[role][2].filter(term=>source.includes(term));
-    return {name,hits};
-  }).sort((a,b)=>b.hits.length-a.hits.length);
+// Example vacancies. Each profile takes its skills from one public repository.
+const profiles = ['resume-agent', 'DIY-harness', 'agent-fast'];
+function profileSkills(profile) {
+  return Object.keys(window.publicProjects[profiles[profile]].languages || {}).filter(name=>/^[a-z0-9 +.#-]+$/i.test(name));
+}
+function rankJobs({profile}) {
+  const skills = profileSkills(profile);
+  const examples = [
+    ['Nagoya', t('Web developer','Web開発'), ['JavaScript','HTML','CSS']],
+    ['Osaka', t('Automation engineer','自動化エンジニア'), ['Python','Shell','JavaScript']],
+    ['Tokyo', t('Browser engineer','ブラウザ開発'), ['TypeScript','JavaScript','Rust']]
+  ];
+  return examples.map(([city,title,required]) => ({
+    city, title, required, hits:required.filter(skill=>skills.includes(skill))
+  })).sort((a,b)=>b.hits.length-a.hits.length);
 }
 const resume = {
   name:'resume-agent', public:true,
-  summary:['A local desktop agent for finding and ranking jobs in Japan.', '日本の求人を検索・評価するローカルアプリです。'],
-  note:['Pick a role. This demo reverses the search and ranks my public projects by keywords in their descriptions, languages and file paths.', '職種を選ぶと、求人検索の仕組みを応用して、公開リポジトリの説明、言語、ファイル名から関連作品を探します。'],
-  initial:{role:0},
+  summary:['A local-first job search assistant that reads multilingual résumés, finds and ranks jobs in Japan, and exports results to Excel.', '多言語の履歴書を読み取り、日本国内の求人を検索・順位付けし、結果をExcelに出力するローカル優先のアプリです。'],
+  note:['Choose a sample résumé below the chart. Each uses languages from one public repo. This demo ranks fictional jobs by matching skills and shows how many of three requirements match.', 'グラフの下で履歴書の例を選べます。各リポジトリの使用言語をスキルとし、架空の求人ごとに3つの要件のうち何件が一致するかで並べ替えます。'],
+  initial:{profile:0},
   render(s) {
-    return svg(ink, rankProjects(s).map(({name,hits},i)=>{
-      const y=14+i*51;
-      return box(14,y,392,45,i?'#222953':blue)+
-        text(38,y+28,'0'+(i+1),13,i?ice:'#ffde7d')+
-        text(63,y+29,name,17,paper,'start')+
-        roles[s.role][2].map((term,k)=>box(258+k*22,y+14,16,17,hits.includes(term)?'#ffca58':'#444f86')).join('')+
-        text(387,y+29,hits.length,17,paper,'end');
+    return svg(ink,rankJobs(s).map(({city,title,hits},i)=>{
+      const y=14+i*68;
+      return box(14,y,392,60,i?'#222953':blue)+
+        text(30,y+26,title,17,paper,'start')+text(30,y+46,city,14,ice,'start')+
+        [0,1,2].map(k=>box(276+k*18,y+22,13,17,k<hits.length?'#ffca58':'#444f86')).join('')+
+        text(386,y+36,hits.length+'/3',17,paper,'end');
     }).join(''));
   },
-  controls:s=>choices('role',roles.map(([en,ja])=>t(en,ja)),s.role),
+  controls:s=>choices('profile',[t('Web','Web'),t('Automation','自動化'),t('Browser','ブラウザ')],s.profile),
+  extra:s=>`<span>${t('Skills from ','スキルの出典：')}${profiles[s.profile]} · ${profileSkills(s.profile).join(' / ')}</span>`,
   result(s) {
-    const winner=rankProjects(s)[0];
-    return winner.hits.length ? t('Top match · ','最上位・')+winner.name+' / '+winner.hits.join(' · ') : t('No keyword matches.','一致なし');
+    const best=rankJobs(s)[0];
+    return best.hits.length ? t('Top match · ','最上位・')+best.city+' / '+best.hits.join(' · ') : t('No matching skills.','該当スキルなし');
   }
 };
 
